@@ -115,6 +115,7 @@ class NotificationService(BaseModel):
     # Ntfy
     topic: Optional[str] = Field(default=None, description="Ntfy topic")
     server_url: Optional[str] = Field(default=None, description="Ntfy server URL (default: https://ntfy.sh)")
+    access_token: Optional[str] = Field(default=None, description="Ntfy access token")
 
     # Gotify
     app_token: Optional[str] = Field(default=None, description="Gotify app token")

@@ -29,6 +29,7 @@ function NotificationsPage() {
   const [editingService, setEditingService] = useState(null);
   const [alert, setAlert] = useState({ show: false, message: '', variant: 'success' });
   const [testingService, setTestingService] = useState(null);
+  const [ntfyAuthType, setNtfyAuthType] = useState('none');
 
   const serviceTypes = [
     { value: 'webhook', label: 'Generic Webhook' },
@@ -60,6 +61,7 @@ function NotificationsPage() {
     chat_id: '',
     topic: '',
     server_url: '',
+    access_token: '',
     app_token: '',
     user_key: '',
     api_token: ''
@@ -127,8 +129,20 @@ function NotificationsPage() {
     if (service) {
       setEditingService(service);
       setFormData({ ...service });
+      if (service.type === 'ntfy') {
+        if (service.access_token && service.access_token.trim()) {
+          setNtfyAuthType('token');
+        } else if (service.username || service.password) {
+          setNtfyAuthType('basic');
+        } else {
+          setNtfyAuthType('none');
+        }
+      } else {
+        setNtfyAuthType('none');
+      }
     } else {
       setEditingService(null);
+      setNtfyAuthType('none');
       setFormData({
         name: '',
         type: 'webhook',
@@ -141,6 +155,7 @@ function NotificationsPage() {
         chat_id: '',
         topic: '',
         server_url: '',
+        access_token: '',
         app_token: '',
         user_key: '',
         api_token: ''
@@ -182,8 +197,12 @@ function NotificationsPage() {
       if (formData.type === 'ntfy') {
         if (formData.topic) cleanedData.topic = formData.topic;
         if (formData.server_url) cleanedData.server_url = formData.server_url;
-        if (formData.username) cleanedData.username = formData.username;
-        if (formData.password) cleanedData.password = formData.password;
+        if (ntfyAuthType === 'token' && formData.access_token) {
+          cleanedData.access_token = formData.access_token;
+        } else if (ntfyAuthType === 'basic') {
+          if (formData.username) cleanedData.username = formData.username;
+          if (formData.password) cleanedData.password = formData.password;
+        }
       }
       if (formData.type === 'gotify') {
         if (formData.server_url) cleanedData.server_url = formData.server_url;
@@ -349,21 +368,50 @@ function NotificationsPage() {
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Username (optional)</Form.Label>
-              <Form.Control
-                type="text"
-                value={formData.username || ''}
-                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-              />
+              <Form.Label>Authentication Type</Form.Label>
+              <Form.Select
+                value={ntfyAuthType}
+                onChange={(e) => setNtfyAuthType(e.target.value)}
+              >
+                <option value="none">None</option>
+                <option value="token">Access Token</option>
+                <option value="basic">Username &amp; Password</option>
+              </Form.Select>
             </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Password (optional)</Form.Label>
-              <Form.Control
-                type="password"
-                value={formData.password || ''}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              />
-            </Form.Group>
+            {ntfyAuthType === 'token' && (
+              <Form.Group className="mb-3">
+                <Form.Label>Access Token</Form.Label>
+                <Form.Control
+                  type="password"
+                  value={formData.access_token || ''}
+                  onChange={(e) => setFormData({ ...formData, access_token: e.target.value })}
+                  placeholder="tk_..."
+                />
+                <Form.Text className="text-muted">
+                  Sent as an HTTP Bearer token (e.g., tk_...)
+                </Form.Text>
+              </Form.Group>
+            )}
+            {ntfyAuthType === 'basic' && (
+              <>
+                <Form.Group className="mb-3">
+                  <Form.Label>Username (optional)</Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={formData.username || ''}
+                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                  />
+                </Form.Group>
+                <Form.Group className="mb-3">
+                  <Form.Label>Password (optional)</Form.Label>
+                  <Form.Control
+                    type="password"
+                    value={formData.password || ''}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  />
+                </Form.Group>
+              </>
+            )}
           </>
         );
 
@@ -614,7 +662,10 @@ function NotificationsPage() {
               <Form.Label>Service Type *</Form.Label>
               <Form.Select
                 value={formData.type}
-                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, type: e.target.value });
+                  setNtfyAuthType('none');
+                }}
                 disabled={!!editingService}
               >
                 {serviceTypes.map((type) => (

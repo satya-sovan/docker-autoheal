@@ -4,7 +4,9 @@ Supports: Webhook, Discord, Slack, Telegram, Email, Ntfy, Gotify, Pushover
 """
 
 import asyncio
+import base64
 import logging
+import re
 import aiohttp
 import json
 from typing import Optional, Dict, Any, List
@@ -429,8 +431,8 @@ class NotificationManager:
             NotificationPriority.CRITICAL: "5"
         }
 
-        server_url = service.server_url or "https://ntfy.sh"
-        url = f"{server_url}/{service.topic}"
+        server_url = (service.server_url or "https://ntfy.sh").rstrip("/")
+        url = f"{server_url}/{service.topic.lstrip('/')}"
 
         headers = {
             "Title": title,
@@ -438,9 +440,17 @@ class NotificationManager:
             "Tags": "whale,docker"
         }
 
-        # Add authentication if configured
-        if service.username and service.password:
-            import base64
+        # Add authentication if configured (access token takes precedence over Basic auth)
+        raw_token = getattr(service, "access_token", None)
+        access_token = (
+            re.sub(r"^bearer(?:\s+|$)", "", raw_token.strip(), flags=re.IGNORECASE).strip()
+            if isinstance(raw_token, str)
+            else ""
+        )
+
+        if access_token:
+            headers["Authorization"] = f"Bearer {access_token}"
+        elif service.username and service.password:
             credentials = f"{service.username}:{service.password}"
             encoded = base64.b64encode(credentials.encode()).decode()
             headers["Authorization"] = f"Basic {encoded}"

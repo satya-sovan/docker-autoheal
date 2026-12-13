@@ -1,6 +1,6 @@
 # Changelog - Notification System
 
-## [v1.3.0] - 2025-12-16
+## [v1.2.0] - 2025-12-16
 
 ### Added - Auto-Unquarantine Feature 🔄
 
@@ -42,8 +42,6 @@ The `auto_unquarantine` event includes:
 - Tests verify event creation and notification flow
 
 ---
-
-## [v1.2.0] - 2025-11-29
 
 ### Added - Notification System 🔔
 
